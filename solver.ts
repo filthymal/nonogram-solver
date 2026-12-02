@@ -526,7 +526,7 @@ export function localSearch(p: Puzzle, budget: Budget): Int8Array | null {
     return best.cost;
   }
 
-  const RESTARTS = 24;
+  const RESTARTS = 8;
   for (let restart = 0; restart < RESTARTS && budget.nodes > 0; restart++) {
     rowsPlace.length = 0;
     for (let r = 0; r < H; r++) applyPlace(r, randomPlacement(p.rows[r]!, W, next));
@@ -534,17 +534,17 @@ export function localSearch(p: Puzzle, budget: Budget): Int8Array | null {
     let total = refreshPenalties();
     if (total === 0) return grid;
     let rounds = 0;
-    while (budget.nodes > 0 && rounds < 200) {
+    while (budget.nodes > 0 && rounds < 80) {
       rounds++;
       let improved = 0;
       for (let r = 0; r < H && budget.nodes > 0; r++) {
-        budget.nodes--;
+        budget.nodes -= 2 * W;
         improved += optimizeRow(r);
       }
       total = refreshPenalties();
       if (total === 0) return grid;
       for (let c = 0; c < W && budget.nodes > 0; c++) {
-        budget.nodes--;
+        budget.nodes -= 2 * H;
         improved += optimizeCol(c);
       }
       total = refreshPenalties();
