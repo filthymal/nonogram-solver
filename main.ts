@@ -17,10 +17,13 @@ import { parsePuzzle, solvePuzzle, UNKNOWN, FILLED, type Budget } from './solver
 const INPUT_DIR = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-// Total search nodes for the whole set. Calibrated on the kit's practice
-// set so the set finishes far inside the 60-second wall on one CPU, with
-// the cap itself only reachable on a pathological draw.
-const TOTAL_NODE_BUDGET = 90_000;
+// Total search nodes for the whole set. One node is one line-penalty
+// evaluation in the local search (an optimize step charges 2 x the line
+// length), so the budget tracks real work. Calibrated on the kit's
+// practice set: the set finishes in about 6 s on one core, far inside
+// the grader's 60-second wall, with the cap itself only reachable on a
+// pathological draw.
+const TOTAL_NODE_BUDGET = 2_200_000;
 
 function entrySummary(): string {
   return 'nonogram solver: automaton-DP line solving + propagation + budgeted DFS';
@@ -35,10 +38,10 @@ function main(): void {
     const puzzle = parsePuzzle(text);
     // Every puzzle may spend what is left, but a single puzzle may not
     // starve the rest of the set: it gets the remaining budget divided by
-    // the puzzles still to come, times two, until the last two, which
-    // split what remains.
+    // the puzzles still to come, times two; the last two split what
+    // remains evenly, so the final puzzle is never starved to zero.
     const remaining = ids.length - ids.indexOf(id);
-    const allowance = remaining <= 2 ? budget.nodes : Math.floor((budget.nodes / remaining) * 2);
+    const allowance = remaining <= 2 ? Math.floor(budget.nodes / remaining) : Math.floor((budget.nodes / remaining) * 2);
     const local: Budget = { nodes: Math.min(allowance, budget.nodes) };
     const before = local.nodes;
     const grid = solvePuzzle(puzzle, local);
